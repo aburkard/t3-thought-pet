@@ -1,0 +1,22 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm pack --ignore-scripts
+      - name: Check the unpacked CLI
+        run: |
+          tar -xzf t3-thought-pet-*.tgz
+          node package/cli.cjs --help
+          if node package/cli.cjs --check --db missing.sqlite; then exit 1; fi
+          test ! -e missing.sqlite

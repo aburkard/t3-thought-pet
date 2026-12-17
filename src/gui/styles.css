@@ -1,0 +1,428 @@
+/* ============ SPEECH BUBBLE ============ */
+.tp-bubble-anchor {
+  position: absolute;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(332px, calc(100vw - 24px));
+}
+
+.tp-bubble-anchor[data-side="above"] {
+  bottom: calc(100% + 10px);
+}
+
+.tp-bubble-anchor[data-side="below"] {
+  top: calc(100% + 10px);
+}
+
+.tp-bubble-anchor[data-align="center"] {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.tp-bubble-anchor[data-align="right"] {
+  right: -8px;
+}
+
+.tp-bubble-anchor[data-align="left"] {
+  left: -8px;
+}
+
+.tp-bubble {
+  pointer-events: auto;
+  position: relative;
+  max-width: min(332px, calc(100vw - 24px));
+  min-width: 124px;
+  padding: 10px 15px 9px;
+  border-radius: 14px;
+  background: var(--v2-background-bg-layer-02, #1f232e);
+  color: var(--v2-text-text-base, #f3f1ea);
+  border: 1.5px solid var(--v2-border-border-strong, rgba(255, 255, 255, 0.18));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+  font-size: 13px;
+  line-height: 1.42;
+  text-align: center;
+  cursor: pointer;
+  animation: tpBubbleIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.14s ease, border-color 0.18s ease;
+}
+
+.tp-bubble[data-font="comic"] {
+  font-family: "Chalkboard SE", "Chalkboard", "Comic Neue", "Comic Sans MS", ui-rounded, cursive, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.38;
+  letter-spacing: 0.01em;
+}
+
+.tp-bubble[data-font="rounded"] {
+  font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+.tp-bubble[data-font="typewriter"] {
+  font-family: "American Typewriter", "Courier New", ui-monospace, monospace;
+  font-size: 12.5px;
+  line-height: 1.44;
+}
+
+.tp-bubble[data-font="pixel"] {
+  font-family: "Monaco", "Menlo", ui-monospace, monospace;
+  font-size: 11.5px;
+  line-height: 1.48;
+  letter-spacing: 0.01em;
+}
+
+.tp-bubble[data-font="system"] {
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Inter", sans-serif);
+  font-size: 12.5px;
+  line-height: 1.44;
+}
+
+.tp-bubble:hover {
+  transform: translateY(-1px);
+}
+
+.tp-bubble::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--v2-background-bg-layer-02, #1f232e);
+  border-right: 1.5px solid var(--v2-border-border-strong, rgba(255, 255, 255, 0.18));
+  border-bottom: 1.5px solid var(--v2-border-border-strong, rgba(255, 255, 255, 0.18));
+}
+
+.tp-bubble[data-side="above"]::after {
+  bottom: -6px;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.tp-bubble[data-side="below"]::after {
+  top: -6px;
+  transform: translateX(-50%) rotate(-135deg);
+}
+
+.tp-bubble[data-align="center"]::after {
+  left: 50%;
+}
+
+.tp-bubble[data-align="right"]::after {
+  right: 40px;
+  transform: rotate(45deg);
+}
+
+.tp-bubble[data-side="below"][data-align="right"]::after {
+  transform: rotate(-135deg);
+}
+
+.tp-bubble[data-align="left"]::after {
+  left: 40px;
+  transform: rotate(45deg);
+}
+
+.tp-bubble[data-side="below"][data-align="left"]::after {
+  transform: rotate(-135deg);
+}
+
+.tp-bubble-quote {
+  color: var(--v2-text-text-base, #f3f1ea);
+  text-wrap: balance;
+}
+
+.tp-bubble[data-font="system"] .tp-bubble-quote {
+  font-style: italic;
+}
+
+.tp-bubble-roast {
+  font-weight: 520;
+  color: var(--v2-text-text-base, #f3f1ea);
+  text-wrap: balance;
+}
+
+.tp-bubble-divider {
+  height: 1px;
+  margin: 6px 0;
+  background: var(--v2-border-border-muted, rgba(255, 255, 255, 0.12));
+}
+
+.tp-bubble-meta {
+  margin-top: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--v2-text-text-muted, #9499a8);
+}
+
+.tp-bubble-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--tp-accent, #f97316);
+  display: inline-block;
+}
+
+/* ============ PET STAGE ============ */
+.tp-pet-btn {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: grab;
+  outline: none;
+  /* Static ground shadow avoids re-rasterizing Gaussian drop-shadow filters on every animated SVG frame. */
+}
+.tp-pet-btn::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: -2px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0) 72%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.tp-pet-btn:active {
+  cursor: grabbing;
+}
+
+.tp-pet-btn svg,
+.tp-custom-host {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tp-pet-btn svg,
+.tp-custom-host svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+
+.tp-hover-pill {
+  pointer-events: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--v2-background-bg-layer-02, rgba(20, 22, 29, 0.92));
+  color: var(--v2-text-text-muted, #9ca3af);
+  border: 1px solid var(--v2-border-border-base, rgba(255, 255, 255, 0.12));
+  opacity: 0;
+  transform: translate(-50%, -2px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  white-space: nowrap;
+}
+
+.tp-float-dock:hover .tp-hover-pill,
+.tp-float-dock[data-demo="true"] .tp-hover-pill {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ============ SPRITE MOTION CHOREOGRAPHY ============ */
+.tp-svg[data-mood="idle"] .tp-body {
+  animation: tpIdleBreath 3.4s ease-in-out infinite;
+}
+.tp-svg[data-mood="thinking"] .tp-body {
+  animation: tpThinkTilt 2.1s ease-in-out infinite;
+}
+.tp-svg[data-mood="working"] .tp-body {
+  animation: tpWorkingBob 1.15s ease-in-out infinite;
+}
+.tp-svg[data-mood="waiting"] .tp-body {
+  animation: tpWaitingNudge 1.4s ease-in-out infinite;
+}
+.tp-svg[data-mood="hyped"] .tp-body {
+  animation: tpHypedBounce 0.56s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+}
+.tp-svg[data-mood="double-take"] .tp-body {
+  animation: tpSnapBack 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.tp-svg[data-mood="spiral"] .tp-body {
+  animation: tpUnhingedJitter 0.22s linear infinite;
+}
+.tp-svg[data-mood="detective"] .tp-body {
+  animation: tpCreepLean 2.4s ease-in-out infinite;
+}
+.tp-svg[data-mood="eureka"] .tp-body {
+  animation: tpEurekaPop 0.78s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+}
+.tp-svg[data-mood="frustrated"] .tp-body {
+  animation: tpSeethe 0.38s ease-in-out infinite;
+}
+.tp-svg[data-mood="smug-relief"] .tp-body {
+  animation: tpSmugSway 2.7s ease-in-out infinite;
+}
+.tp-svg[data-poked="true"] .tp-body {
+  animation: tpPokeRecoil 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.tp-rec-blink { animation: tpRecBlink 1s steps(2, start) infinite; }
+.tp-rec-panic { animation: tpRecBlink 0.22s steps(2, start) infinite; }
+.tp-ghost-float { animation: tpGhostBob 2.2s ease-in-out infinite; }
+.tp-prop-slow { transform-box: fill-box; transform-origin: center; animation: tpPropSpin 1.6s linear infinite; }
+.tp-prop-med { transform-box: fill-box; transform-origin: center; animation: tpPropSpin 0.55s linear infinite; }
+.tp-prop-fast { transform-box: fill-box; transform-origin: center; animation: tpPropSpin 0.16s linear infinite; }
+.tp-drip { animation: tpGlueDrip 1.4s ease-in infinite; }
+.tp-chomp { transform-box: fill-box; transform-origin: left center; animation: tpChomp 0.45s ease-in-out infinite; }
+.tp-chomp-fast { transform-box: fill-box; transform-origin: left center; animation: tpChomp 0.16s ease-in-out infinite; }
+.tp-twitch { transform-box: fill-box; transform-origin: center; animation: tpEyeTwitch 2.6s infinite; }
+.tp-sweat { animation: tpSweatFall 0.9s ease-in infinite; }
+.tp-flash { transform-box: fill-box; transform-origin: center; animation: tpFlashPulse 0.9s ease-out infinite; }
+.tp-sticker { transform-box: fill-box; transform-origin: left center; animation: tpStickerFlutter 1.8s ease-in-out infinite alternate; }
+.tp-spark { transform-box: fill-box; transform-origin: center; animation: tpSparkPop 0.6s ease-in-out infinite alternate; }
+.tp-aura { transform-box: fill-box; transform-origin: center; animation: tpAuraPulse 2.4s ease-in-out infinite; }
+.tp-spiral-pupil { transform-box: fill-box; transform-origin: center; animation: tpSpinFast 0.7s linear infinite; }
+.tp-wag { transform-box: fill-box; transform-origin: right bottom; animation: tpTailWag 0.68s ease-in-out infinite alternate; }
+.tp-wag-fast { transform-box: fill-box; transform-origin: right bottom; animation: tpTailWag 0.18s ease-in-out infinite alternate; }
+.tp-ear-perk { transform-box: fill-box; transform-origin: center top; animation: tpEarTwitch 2.2s ease-in-out infinite; }
+.tp-heart-float { transform-box: fill-box; transform-origin: center; animation: tpHeartFloat 1.5s ease-out infinite; }
+
+@keyframes tpBubbleIn {
+  from { opacity: 0; transform: translateY(5px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes tpIdleBreath {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3.5px); }
+}
+@keyframes tpThinkTilt {
+  0%, 100% { transform: rotate(-2deg) translateY(0px); }
+  50% { transform: rotate(2.5deg) translateY(-2.5px); }
+}
+@keyframes tpWorkingBob {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+@keyframes tpWaitingNudge {
+  0%, 100% { transform: translateY(0px); }
+  30% { transform: translateY(-7px); }
+  60% { transform: translateY(0px); }
+  75% { transform: translateY(-3px); }
+}
+@keyframes tpHypedBounce {
+  0%, 100% { transform: translateY(0px) rotate(-3deg) scale(1.04, 0.95); }
+  50% { transform: translateY(-10px) rotate(3deg) scale(0.96, 1.05); }
+}
+@keyframes tpSnapBack {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  20% { transform: translateY(-7px) rotate(-5deg); }
+  45% { transform: translateY(-4px) rotate(-3deg); }
+}
+@keyframes tpUnhingedJitter {
+  0% { transform: translate(0px, 0px) rotate(-2deg); }
+  25% { transform: translate(2.2px, -1.5px) rotate(2.2deg); }
+  50% { transform: translate(-2.2px, 1.5px) rotate(-1.8deg); }
+  75% { transform: translate(1.8px, 1px) rotate(1.8deg); }
+  100% { transform: translate(0px, 0px) rotate(-2deg); }
+}
+@keyframes tpCreepLean {
+  0%, 100% { transform: translateX(0px) rotate(2deg); }
+  50% { transform: translateX(4px) rotate(6deg); }
+}
+@keyframes tpEurekaPop {
+  0%, 100% { transform: translateY(0px) scale(1.03, 0.96); }
+  45% { transform: translateY(-10px) scale(0.97, 1.04); }
+}
+@keyframes tpSeethe {
+  0%, 100% { transform: translateY(2px) scale(1.03, 0.96); }
+  50% { transform: translateY(1px) translateX(1.5px) scale(1.01, 0.98); }
+}
+@keyframes tpSmugSway {
+  0%, 100% { transform: rotate(-2.5deg) translateY(0px); }
+  50% { transform: rotate(2.5deg) translateY(-3px); }
+}
+@keyframes tpPokeRecoil {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.16, 0.84) translateY(5px); }
+  65% { transform: scale(0.92, 1.1) translateY(-7px); }
+  100% { transform: scale(1); }
+}
+@keyframes tpRecBlink {
+  0% { opacity: 1; }
+  100% { opacity: 0.14; }
+}
+@keyframes tpGhostBob {
+  0%, 100% { transform: translateY(0px) rotate(-4deg); }
+  50% { transform: translateY(-6px) rotate(5deg); }
+}
+@keyframes tpPropSpin {
+  0% { transform: scaleX(1); }
+  50% { transform: scaleX(0.14); }
+  100% { transform: scaleX(1); }
+}
+@keyframes tpGlueDrip {
+  0% { transform: translateY(0px); opacity: 0.95; }
+  80% { opacity: 0.95; }
+  100% { transform: translateY(14px); opacity: 0; }
+}
+@keyframes tpChomp {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(15deg); }
+}
+@keyframes tpEyeTwitch {
+  0%, 86%, 100% { transform: scale(1); }
+  89% { transform: scale(1.15, 0.82); }
+  92% { transform: scale(0.94, 1.08); }
+}
+@keyframes tpSweatFall {
+  0% { transform: translateY(0px); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(14px); opacity: 0; }
+}
+@keyframes tpFlashPulse {
+  0% { transform: scale(0.6); opacity: 0.95; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+@keyframes tpStickerFlutter {
+  0% { transform: rotate(-10deg); }
+  100% { transform: rotate(-6deg); }
+}
+@keyframes tpSparkPop {
+  0% { transform: scale(0.75); opacity: 0.5; }
+  100% { transform: scale(1.18); opacity: 1; }
+}
+@keyframes tpAuraPulse {
+  0%, 100% { opacity: 0.36; transform: scale(0.96); }
+  50% { opacity: 0.65; transform: scale(1.05); }
+}
+@keyframes tpSpinFast {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes tpTailWag {
+  0% { transform: rotate(-14deg); }
+  100% { transform: rotate(18deg); }
+}
+@keyframes tpEarTwitch {
+  0%, 80%, 100% { transform: rotate(0deg); }
+  86% { transform: rotate(-9deg); }
+  92% { transform: rotate(4deg); }
+}
+@keyframes tpHeartFloat {
+  0% { transform: translateY(4px) scale(0.7); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(-14px) scale(1.1); opacity: 0; }
+}
