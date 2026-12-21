@@ -335,13 +335,14 @@ function start(app: Electron.App) {
   async function scan(text: string) {
     if (
       !prefs.curator ||
+      (request && !request.signal.aborted) ||
       prefs.mode === "off" ||
       Date.now() < scanAfter ||
       text.trim().length < CURATOR_CADENCE[prefs.frequency].minEndChars
     )
       return;
     scanAfter = Date.now() + CURATOR_CADENCE[prefs.frequency].minIntervalMs;
-    request?.abort();
+    // Let a slow model finish instead of cancelling every request on a busy turn.
     const task = (request = new AbortController());
     try {
       const result = await curate(
@@ -370,6 +371,8 @@ function start(app: Electron.App) {
         offline = true;
         scanAfter = Date.now() + 60000;
       }
+    } finally {
+      if (request === task) request = undefined;
     }
   }
 

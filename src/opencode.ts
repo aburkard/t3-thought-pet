@@ -1,4 +1,7 @@
 import { readFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { setTimeout as delay } from "node:timers/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { classifyCatalogModel, type CatalogModelLike, type RankedCuratorModel } from "./core/models.js";
@@ -51,7 +54,57 @@ async function registration(): Promise<Registration> {
 
 // Use OpenCode 2's local service registration. Never read provider tokens,
 // put prompts in process arguments, follow redirects, or start an agent session.
-export async function connect(signal: AbortSignal, service = registration) {
+export async function startLocalService(signal: AbortSignal) {
+  // Finder doesn't inherit shell PATH. Never resolve binaries relative to a project.
+  const home = homedir();
+  for (const binary of [
+    join(home, ".opencode/bin/opencode"),
+    join(home, ".local/bin/opencode"),
+    "/opt/homebrew/bin/opencode",
+    "/usr/local/bin/opencode",
+    "/usr/bin/opencode",
+  ]) {
+    try {
+      await promisify(execFile)(binary, ["service", "start"], { cwd: home, signal });
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
+  throw Error("OpenCode CLI not found");
+}
+
+let starting: Promise<void> | undefined;
+export async function connect(
+  signal: AbortSignal,
+  service = registration,
+  start?: (signal: AbortSignal) => Promise<void>,
+) {
+  // Only the picker can start OpenCode. An incoming summary can join that startup,
+  // but must never restart a service the user stopped while the pet was running.
+  if (starting) await starting;
+  signal.throwIfAborted();
+  try {
+    return await openService(signal, service);
+  } catch (error) {
+    const failure = error as NodeJS.ErrnoException;
+    const code = failure.code ?? (failure.cause as NodeJS.ErrnoException | undefined)?.code;
+    if (!start || !["ENOENT", "ESRCH", "ECONNREFUSED"].includes(code ?? "")) throw error;
+    starting ??= start(signal).finally(() => {
+      starting = undefined;
+    });
+    await starting;
+    return openService(signal, service);
+  }
+}
+
+class OpenCodeError extends Error {
+  constructor(readonly status: number) {
+    super("OpenCode request failed");
+  }
+}
+
+async function openService(signal: AbortSignal, service: typeof registration) {
   const info = await service();
   const url = new URL(info.url);
   if (
@@ -79,13 +132,13 @@ export async function connect(signal: AbortSignal, service = registration) {
       method: body ? "POST" : "GET",
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (!response.ok) throw Error("OpenCode request failed");
+    if (!response.ok) throw new OpenCodeError(response.status);
     return (await response.json()) as T;
   }
   const status = await request<{ pid: number; version: string }>("info");
   if (status.pid !== info.pid || status.version !== info.version)
     throw Error("OpenCode service changed");
-  async function list() {
+  async function readCatalog() {
     const [providers, integrations, models] = await Promise.all([
       request<{ data: Provider[] }>("provider"),
       request<{ data: Integration[] }>("integration"),
@@ -93,18 +146,39 @@ export async function connect(signal: AbortSignal, service = registration) {
     ]);
     return catalog(providers.data, integrations.data, models.data);
   }
+  async function list(selected?: Choice) {
+    const models = await readCatalog();
+    // On startup the catalog itself can briefly be incomplete. Never treat a
+    // different billing route for the same model as a missing catalog entry.
+    if (selected && !models.some((m) => m.spec === selected.spec)) {
+      await delay(750, undefined, { signal });
+      return readCatalog();
+    }
+    return models;
+  }
   return {
     list,
     async generate(choice: Choice, prompt: string) {
       // Re-check each time. A sign-out, API key swap or disabled model must
       // fail closed instead of charging a different provider or the default.
-      const model = (await list()).find((m) => m.spec === choice.spec && m.route === choice.route);
-      if (!model) throw Error("Selected OpenCode route unavailable");
-      const response = await request<{ data: { text: string } }>("experimental/generate/text", {
-        model: { providerID: model.providerID, id: model.id, variant: model.fastVariant },
-        prompt,
-      });
-      return response.data.text;
+      for (let attempt = 0; ; attempt++) {
+        const models = attempt === 0 ? await list(choice) : await readCatalog();
+        const model = models.find((m) => m.spec === choice.spec && m.route === choice.route);
+        if (!model) throw Error("Selected OpenCode route unavailable");
+        signal.throwIfAborted();
+        try {
+          const response = await request<{ data: { text: string } }>("experimental/generate/text", {
+            model: { providerID: model.providerID, id: model.id, variant: model.fastVariant },
+            prompt,
+          });
+          return response.data.text;
+        } catch (error) {
+          // On cold start, OpenCode may list a model before generation can resolve it.
+          // Retry once, checking the exact route again. Never retry ambiguous failures.
+          if (attempt || !(error instanceof OpenCodeError) || error.status !== 404) throw error;
+          await delay(750, undefined, { signal });
+        }
+      }
     },
   };
 }

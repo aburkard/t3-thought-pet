@@ -28,6 +28,8 @@ The menu groups models by OpenCode connection type. Check your plan, usage limit
 
 When enabled, the pet sends excerpts of eligible new reasoning summaries through the local OpenCode service to your selected model. This can share private project information with that provider. OpenCode handles provider credentials. The pet rechecks the connection type before requesting a quote. If the model disappears, its route changes or a request fails, the pet uses local matching. It never chooses a different provider on its own.
 
+With a saved model, the pet tries to start a stopped OpenCode service on launch or when you choose **Refresh models**. It looks in the standard OpenCode, Homebrew and local bin directories. The service stays running when you quit the pet. If your CLI lives elsewhere, run `opencode service start`, then choose **Refresh models**.
+
 ## What appears on screen
 
 - The pet watches the newest active local turn, including background threads. It can return to an older running turn when the newest one finishes. Use `--thread ID` to follow one thread.

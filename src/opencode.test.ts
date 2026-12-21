@@ -21,7 +21,7 @@ const oauth = { type: "credential", method: "oauth" };
 const key = { type: "credential", method: "key" };
 
 afterEach(() => vi.unstubAllGlobals());
-function server(connections = [oauth], ok = true) {
+function server(connections = [oauth], statuses: number[] = []) {
   const fetch = vi.fn(async (url: URL, init: RequestInit) => {
     expect(init.redirect).toBe("error");
     switch (url.pathname) {
@@ -34,9 +34,9 @@ function server(connections = [oauth], ok = true) {
       case "/api/model":
         return Response.json({ data: [model] });
       case "/api/experimental/generate/text":
-        return ok
-          ? Response.json({ data: { text: "fixture result" } })
-          : new Response(null, { status: 429 });
+        return statuses.length
+          ? new Response(null, { status: statuses.shift() })
+          : Response.json({ data: { text: "fixture result" } });
       default:
         throw Error("Unexpected endpoint");
     }
@@ -86,8 +86,64 @@ it("sends only the selected model, fastest variant and prompt", async () => {
   });
 });
 it("does not retry a denied request on another billing route", async () => {
-  const fetch = server([oauth], false);
+  const fetch = server([oauth], [429]);
   await expect((await client()).generate(choice, "sample")).rejects.toThrow(/failed/);
+  expect(fetch.mock.calls.filter(([, init]) => init.body)).toHaveLength(1);
+});
+it.each(["ENOENT", "ESRCH", "ECONNREFUSED"])(
+  "recovers a stopped service (%s) only when requested",
+  async (code) => {
+    const fetch = server();
+    const signal = AbortSignal.timeout(5000);
+    const offline = Object.assign(Error("stopped"), { code });
+    const registration = vi
+      .fn()
+      .mockRejectedValueOnce(offline)
+      .mockRejectedValueOnce(offline)
+      .mockResolvedValue(fixture);
+    const start = vi.fn(async () => {});
+    await expect(connect(signal, registration)).rejects.toThrow("stopped");
+    const api = await connect(signal, registration, start);
+    expect((await api.list())[0].spec).toEqual(choice.spec);
+    await connect(signal, registration, start);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls.some(([, init]) => init.body)).toBe(false);
+  },
+);
+it("rechecks the same provider on a cold 404 and limits retries to one", async () => {
+  const fetch = server([oauth], [404]);
+  const api = await client();
+  expect(await api.generate(choice, "sample")).toBe("fixture result");
+  const posts = fetch.mock.calls.filter(([, init]) => init.body);
+  expect(posts).toHaveLength(2);
+  expect(posts[0][1].body).toBe(posts[1][1].body);
+  const denied = server([oauth], [404, 404]);
+  await expect(api.generate(choice, "sample")).rejects.toThrow(/failed/);
+  expect(denied.mock.calls.filter(([, init]) => init.body)).toHaveLength(2);
+});
+it("waits for an initially empty catalog before sending the first excerpt", async () => {
+  const fetch = server();
+  const original = fetch.getMockImplementation()!;
+  let reads = 0;
+  fetch.mockImplementation(async (url, init) => {
+    if (url.pathname === "/api/model" && reads++ === 0) return Response.json({ data: [] });
+    return original(url, init);
+  });
+  expect(await (await client()).generate(choice, "sample")).toBe("fixture result");
+  expect(reads).toBe(2);
+  expect(fetch.mock.calls.filter(([, init]) => init.body)).toHaveLength(1);
+});
+it("does not follow a connection change during cold startup", async () => {
+  const connections = [oauth];
+  const fetch = server(connections, [404]);
+  const api = await client();
+  const original = fetch.getMockImplementation()!;
+  fetch.mockImplementation(async (url, init) => {
+    const result = await original(url, init);
+    if (result.status === 404) connections[0] = key;
+    return result;
+  });
+  await expect(api.generate(choice, "sample")).rejects.toThrow(/unavailable/);
   expect(fetch.mock.calls.filter(([, init]) => init.body)).toHaveLength(1);
 });
 it("refuses remote or malformed service registrations before authenticating", async () => {

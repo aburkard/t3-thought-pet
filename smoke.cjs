@@ -20,6 +20,7 @@ const service = {
 };
 fs.writeFileSync(path.join(root, "opencode", "service.json"), JSON.stringify(service));
 const posts = [];
+let finishRequest;
 globalThis.fetch = async (url, init) => {
   if (url.pathname === "/api/info")
     return Response.json({ pid: service.pid, version: service.version });
@@ -34,6 +35,9 @@ globalThis.fetch = async (url, init) => {
     });
   if (url.pathname === "/api/experimental/generate/text") {
     posts.push(JSON.parse(init.body));
+    await new Promise((resolve) => {
+      finishRequest = resolve;
+    });
     return Response.json({
       data: {
         text: JSON.stringify({
@@ -125,7 +129,12 @@ async function check() {
   assert.equal(saved.curator.spec, "openai/gpt-6-luna");
   db.exec(`INSERT INTO orchestration_v2_projection_turn_items VALUES('r','t','reasoning','completed',
     '{"text":"My little patch just deleted the entire moon."}');`);
-  await delay(1250);
+  await delay(3200);
+  db.exec(`INSERT INTO orchestration_v2_projection_turn_items VALUES('r','t','reasoning','completed',
+    '{"text":"The next summary arrived before the first model response."}');`);
+  await delay(700);
+  finishRequest();
+  await delay(700);
   assert.equal(posts.length, 1);
   assert.equal(posts[0].model.id, "gpt-6-luna");
   assert.match((await read()).text, /entire moon/);

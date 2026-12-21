@@ -1,5 +1,5 @@
 import type { MenuItemConstructorOptions as Item } from "electron";
-import { connect, type Candidate, type Choice } from "./opencode.js";
+import { connect, startLocalService, type Candidate, type Choice } from "./opencode.js";
 
 export function modelMenu(current: () => Choice | undefined, select: (choice?: Choice) => void) {
   let models: Candidate[] = [];
@@ -9,7 +9,9 @@ export function modelMenu(current: () => Choice | undefined, select: (choice?: C
     if (busy) return;
     busy = true;
     try {
-      models = await (await connect(AbortSignal.timeout(4500))).list();
+      const start = current() ? startLocalService : undefined;
+      const signal = AbortSignal.timeout(start ? 15000 : 4500);
+      models = await (await connect(signal, undefined, start)).list(current());
       message = "No enabled text models in OpenCode";
     } catch {
       models = [];
