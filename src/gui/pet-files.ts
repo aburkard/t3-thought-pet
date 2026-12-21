@@ -14,7 +14,7 @@ type CustomPetsState = { petsDir: string; pets: CustomPetPack[] };
 export function resolvePetsDir(): string {
   const xdg = process.env.XDG_CONFIG_HOME?.trim();
   const base = xdg && xdg.length > 0 ? xdg : path.join(os.homedir(), ".config");
-  return path.join(base, "opencode", "thought-pet", "pets");
+  return path.join(base, "t3-thought-pet", "pets");
 }
 
 export function readCustomPetsSync(petsDir: string): CustomPetsState {

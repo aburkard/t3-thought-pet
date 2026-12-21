@@ -1,5 +1,5 @@
 import { CURATOR_CADENCE } from "./core/curator.js";
-import { connect, type Choice } from "./opencode.js";
+import { listModels, routes, type Choice } from "./providers.js";
 import { modelMenu } from "./model-menu.js";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -36,13 +36,12 @@ const file = resolve(
 );
 
 if (options.models) {
-  connect(AbortSignal.timeout(5000))
-    .then((c) => c.list())
+  listModels(AbortSignal.timeout(7000))
     .then((models) => {
       for (const m of models) console.log(m.route + " · " + m.spec);
     })
     .catch(() => {
-      console.error("OpenCode catalog unavailable. Start the local OpenCode 2 service.");
+      console.error("Unable to list local provider connections.");
       process.exitCode = 1;
     });
 } else if (options.check) {
@@ -89,8 +88,7 @@ function preferences(path: string): Settings {
     value && options.includes(value) ? value : fallback;
   return {
     curator:
-      typeof saved.curator?.spec === "string" &&
-      ["ChatGPT login", "Claude Agent login", "Other billing"].includes(saved.curator.route)
+      typeof saved.curator?.spec === "string" && routes.includes(saved.curator.route)
         ? saved.curator
         : undefined,
     character: typeof saved.character === "string" ? saved.character : "goldie",
@@ -351,7 +349,10 @@ function start(app: Electron.App) {
         pet,
         prefs.mode,
         prefs.frequency,
-        AbortSignal.any([task.signal, AbortSignal.timeout(15000)]),
+        AbortSignal.any([
+          task.signal,
+          AbortSignal.timeout(prefs.curator.route === "Azure API" ? 15000 : 30000),
+        ]),
       );
       if (task.signal.aborted) return;
       offline = false;

@@ -11,44 +11,37 @@ app.setPath("userData", root);
 app.dock?.hide();
 process.env.XDG_CONFIG_HOME = root;
 process.env.XDG_STATE_HOME = root;
-fs.mkdirSync(path.join(root, "opencode"));
-const service = {
-  url: "http://127.0.0.1:12345",
-  pid: process.pid,
-  version: "2.5.1",
-  password: "fixture",
-};
-fs.writeFileSync(path.join(root, "opencode", "service.json"), JSON.stringify(service));
+process.env.AZURE_OPENAI_ENDPOINT = "https://fixture.openai.azure.com";
+process.env.AZURE_OPENAI_DEPLOYMENT = "gpt-6-luna";
+process.env.AZURE_OPENAI_API_KEY = "test-only";
+process.env.HOME = root;
 const posts = [];
 let finishRequest;
 globalThis.fetch = async (url, init) => {
-  if (url.pathname === "/api/info")
-    return Response.json({ pid: service.pid, version: service.version });
-  if (url.pathname === "/api/integration")
-    return Response.json({
-      data: [{ id: "openai", connections: [{ type: "credential", method: "oauth" }] }],
-    });
-  if (url.pathname === "/api/provider") return Response.json({ data: [{ id: "openai" }] });
-  if (url.pathname === "/api/model")
-    return Response.json({
-      data: [{ id: "gpt-6-luna", providerID: "openai", name: "Luna", enabled: true }],
-    });
-  if (url.pathname === "/api/experimental/generate/text") {
-    posts.push(JSON.parse(init.body));
-    await new Promise((resolve) => {
-      finishRequest = resolve;
-    });
-    return Response.json({
-      data: {
-        text: JSON.stringify({
-          interesting: true,
-          mood: "double-take",
-          snippet: "My little patch just deleted the entire moon.",
-        }),
+  assert.equal(String(url), "https://fixture.openai.azure.com/openai/v1/responses");
+  assert.equal(init.headers["api-key"], "test-only");
+  posts.push(JSON.parse(init.body));
+  await new Promise((resolve) => {
+    finishRequest = resolve;
+  });
+  return Response.json({
+    status: "completed",
+    output: [
+      {
+        type: "message",
+        content: [
+          {
+            type: "output_text",
+            text: JSON.stringify({
+              interesting: true,
+              mood: "double-take",
+              snippet: "My little patch just deleted the entire moon.",
+            }),
+          },
+        ],
       },
-    });
-  }
-  throw Error("Unexpected request");
+    ],
+  });
 };
 let accept = false;
 dialog.showMessageBox = async () => ({ response: accept ? 1 : 0, checkboxChecked: false });
@@ -118,7 +111,7 @@ async function check() {
   const picker = async () => (await menu())("Curator Model").submenu;
   const lunar = async () =>
     (await picker())
-      .find((i) => i.label === "ChatGPT login")
+      .find((i) => i.label === "Azure API · metered")
       .submenu.find((i) => i.label.startsWith("gpt-6-luna"));
   await (await lunar()).click();
   assert.equal((await lunar()).checked, false);
@@ -126,7 +119,8 @@ async function check() {
   await (await lunar()).click();
   assert.equal((await lunar()).checked, true);
   const saved = JSON.parse(fs.readFileSync(path.join(app.getPath("userData"), "pet.json")));
-  assert.equal(saved.curator.spec, "openai/gpt-6-luna");
+  assert(!JSON.stringify(saved).includes("test-only"));
+  assert.equal(saved.curator.spec, "azure/gpt-6-luna");
   db.exec(`INSERT INTO orchestration_v2_projection_turn_items VALUES('r','t','reasoning','completed',
     '{"text":"My little patch just deleted the entire moon."}');`);
   await delay(3200);
@@ -136,7 +130,7 @@ async function check() {
   finishRequest();
   await delay(700);
   assert.equal(posts.length, 1);
-  assert.equal(posts[0].model.id, "gpt-6-luna");
+  assert.equal(posts[0].model, "gpt-6-luna");
   assert.match((await read()).text, /entire moon/);
   (await picker())[0].click();
   assert.equal((await lunar()).checked, false);

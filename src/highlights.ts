@@ -1,4 +1,4 @@
-import { connect, type Choice } from "./opencode.js";
+import { generate, type Choice } from "./providers.js";
 import {
   buildCuratorPrompt,
   parseCuratorResponse,
@@ -33,6 +33,6 @@ export async function curate(
     frequency,
     mode,
   });
-  const output = await (await connect(signal)).generate(model, prompt);
+  const output = await generate(model, prompt, signal);
   return parseCuratorResponse(output, text);
 }

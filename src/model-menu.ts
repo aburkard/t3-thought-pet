@@ -1,21 +1,14 @@
 import type { MenuItemConstructorOptions as Item } from "electron";
-import { connect, startLocalService, type Candidate, type Choice } from "./opencode.js";
+import { listModels, routes, sameModel, type Choice } from "./providers.js";
 
 export function modelMenu(current: () => Choice | undefined, select: (choice?: Choice) => void) {
-  let models: Candidate[] = [];
-  let message = "Loading OpenCode models…";
+  let models: Choice[] = [];
   let busy = false;
   async function refresh() {
     if (busy) return;
     busy = true;
     try {
-      const start = current() ? startLocalService : undefined;
-      const signal = AbortSignal.timeout(start ? 15000 : 4500);
-      models = await (await connect(signal, undefined, start)).list(current());
-      message = "No enabled text models in OpenCode";
-    } catch {
-      models = [];
-      message = "Start the OpenCode 2 service";
+      models = await listModels(AbortSignal.timeout(7000));
     } finally {
       busy = false;
     }
@@ -23,18 +16,20 @@ export function modelMenu(current: () => Choice | undefined, select: (choice?: C
   void refresh();
   return (): Item[] => {
     const selected = current();
-    const checked = (m: Candidate) => selected?.spec === m.spec && selected.route === m.route;
-    const entry = (m: Candidate): Item => ({
+    const checked = (m: Choice) => sameModel(selected, m);
+    const entry = (m: Choice): Item => ({
       type: "checkbox",
       checked: checked(m),
-      label: m.id + (m.tier === "expensive" ? " (high usage)" : ""),
+      label: m.spec.split("/")[1],
       click: async () => {
         if (checked(m)) return;
         const { dialog } = require("electron") as typeof import("electron");
         const billing =
-          m.route === "Other billing"
-            ? "This connection may charge an API key. Check billing in OpenCode."
-            : "This uses your OpenCode sign-in and can count toward plan limits or enabled overages.";
+          m.route === "Azure API"
+            ? "Azure bills this resource for API usage.\n" + new URL(m.origin!).hostname
+            : "This uses your " +
+              (m.route === "ChatGPT login" ? "Codex" : "Claude Code") +
+              " sign-in and can count toward plan limits or enabled overages.";
         const result = await dialog.showMessageBox({
           type: "question",
           buttons: ["Cancel", "Use model"],
@@ -42,34 +37,30 @@ export function modelMenu(current: () => Choice | undefined, select: (choice?: C
           cancelId: 0,
           message: "Use " + m.spec + " for highlights?",
           detail:
-            "Thought Pet will send excerpts of new T3 reasoning summaries to this model through OpenCode during work. " +
-            billing +
-            (m.tier === "expensive" ? " This model may use substantial quota." : ""),
+            "Thought Pet will send excerpts of new T3 reasoning summaries to this model. " + billing,
         });
-        if (result.response === 1) select({ spec: m.spec, route: m.route });
+        if (result.response === 1) select(m);
       },
     });
     const items: Item[] = [
       { label: "Phrase matching only", type: "checkbox", checked: !selected, click: () => select() },
       { type: "separator" },
     ];
-    if (selected && !models.some(checked))
+    if (selected && !busy && !models.some(checked))
       items.push({ label: "Unavailable · " + selected.spec, enabled: false });
-    for (const route of ["ChatGPT login", "Claude Agent login"] as const) {
+    for (const route of routes) {
       const group = models.filter((m) => m.route === route);
-      if (group.length) items.push({ label: route, submenu: group.map(entry) });
+      if (group.length)
+        items.push({
+          label: route === "Azure API" ? "Azure API · metered" : route,
+          submenu: group.map(entry),
+        });
     }
-    const other = models.filter((m) => m.route === "Other billing");
-    if (other.length)
-      items.push({
-        label: "Other providers · may incur charges",
-        submenu: [...new Set(other.map((m) => m.providerID))].map((id) => ({
-          label: id,
-          submenu: other.filter((m) => m.providerID === id).map(entry),
-        })),
-      });
     if (!models.length)
-      items.push({ label: busy ? "Loading OpenCode models…" : message, enabled: false });
+      items.push({
+        label: busy ? "Loading models…" : "Sign in to Codex or Claude, or configure Azure",
+        enabled: false,
+      });
     items.push(
       { type: "separator" },
       {

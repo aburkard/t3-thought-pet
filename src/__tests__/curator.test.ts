@@ -92,7 +92,7 @@ describe("curator parsing, sentence boundaries & verbatim verification", () => {
   });
   it("accepts vivid complete sentences up to 285 chars without dropping them", () => {
     const trace =
-      "I am thrilled to spot the exact moment the outgoing bundle executed its scope finalizer one last time in the logs as OpenCode successfully swapped it out for our new handoff bundle, confirming the transition sequence is operating precisely as engineered.";
+      "I am thrilled to spot the exact moment the outgoing bundle executed its scope finalizer one last time in the logs as the service successfully swapped it out for our new handoff bundle, confirming the transition sequence is operating precisely as engineered.";
     expect(verifyVerbatimSnippet(trace, trace)).toBe(trace);
   });
 });

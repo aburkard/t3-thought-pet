@@ -19,7 +19,7 @@ if (values.help) {
   --check         Check read-only access and exit without showing a window
   --thread ID     Follow only this local T3 thread
   --db FILE       Override $T3CODE_HOME/userdata/statev2.sqlite
-  --models        List OpenCode models and connection types without generating text`);
+  --models        List configured models and connections without generating text`);
   process.exit(0);
 }
 if (values.demo && values.check) throw Error("Choose --demo or --check");

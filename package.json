@@ -1,6 +1,6 @@
 {
   "name": "t3-thought-pet",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A floating desktop pet that reacts to local T3 Code threads",
   "license": "MIT",
   "repository": {
@@ -36,6 +36,7 @@
   "devDependencies": {
     "@electron/packager": "20.3.1",
     "@types/node": "24.19.4",
+    "smol-toml": "1.9.1",
     "solid-js": "1.9.20",
     "typescript": "5.9.3",
     "vite": "7.3.8",
